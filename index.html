@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Treasure Cave</title>
+<style>
+:root{--gold:#f5c75e;--purple:#24163e;--panel:#35214e;--pink:#ff8eb6}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#fff;font-family:Georgia,serif;background:radial-gradient(ellipse at 50% 20%,#563b70 0,#21152f 48%,#100d19 100%);display:flex;justify-content:center;align-items:center;padding:18px}
+.game{width:min(720px,100%);border:2px solid #a87b38;border-radius:22px;background:linear-gradient(180deg,rgba(49,31,69,.96),rgba(19,15,29,.98));box-shadow:0 0 35px #0009, inset 0 0 25px #d6a64a22;padding:22px;text-align:center}
+h1{color:var(--gold);letter-spacing:2px;margin:4px 0 5px;text-shadow:0 2px 12px #f0b94c55}
+.sub{color:#d8c8ed;margin:0 0 18px}
+.stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:12px}
+.pill{background:#1b1428;border:1px solid #765a8b;border-radius:30px;padding:8px 14px;color:#f8df9b}
+.cave{border:1px solid #8a6743;border-radius:16px;padding:20px 14px;background:radial-gradient(ellipse at 50% 30%,#71517b 0,#3b2b4c 45%,#21182c 100%);min-height:265px;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;overflow:hidden}
+.cave:before,.cave:after{content:"";position:absolute;width:110px;height:180px;border-radius:50%;background:#100c19;opacity:.5;top:-50px}
+.cave:before{left:-45px}.cave:after{right:-45px}
+.room{position:relative;z-index:1;font-size:13px;color:#f7d88e;letter-spacing:2px}
+.big{position:relative;z-index:1;font-size:68px;margin:8px;filter:drop-shadow(0 5px 10px #0008)}
+.message{position:relative;z-index:1;max-width:500px;line-height:1.5;color:#f4eafc}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+button{font:inherit;cursor:pointer;border:1px solid #d2a34e;border-radius:12px;padding:14px 10px;color:#fff;background:linear-gradient(180deg,#65467a,#39234e);box-shadow:0 4px 0 #1a1025;transition:.15s}
+button:hover{transform:translateY(-2px);filter:brightness(1.15)}
+button:disabled{opacity:.55;cursor:default;transform:none}
+.choice{min-height:105px;font-size:17px}
+.choice span{display:block;font-size:34px;margin-bottom:5px}
+.action{background:linear-gradient(180deg,#9b7131,#68451e);color:#fff7df;padding:12px 24px}
+.small{font-size:12px;color:#cbbbd9;margin-top:16px}
+.hidden{display:none!important}
+.progress{height:8px;background:#1a1225;border-radius:20px;overflow:hidden;margin:12px 0}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#bb7de2,#f4c85f);transition:width .3s}
+@media(max-width:480px){.game{padding:15px}.cave{min-height:245px}.choice{font-size:15px}}
+</style>
+</head>
+<body>
+<main class="game">
+<h1>OUR TREASURE CAVE</h1>
+<p class="sub">Μια μικρή περιπέτεια φτιαγμένη μόνο για σένα ✦</p>
+<div class="stats">
+ <div class="pill">💎 Θησαυροί: <b id="gems">0</b></div>
+ <div class="pill">🗝️ Δωμάτιο: <b id="roomNum">0</b>/10</div>
+</div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<section class="cave">
+ <div class="room" id="roomLabel">Η ΠΥΛΗ ΤΗΣ ΣΠΗΛΙΑΣ</div>
+ <div class="big" id="art">🏔️</div>
+ <div class="message" id="message">Καλώς ήρθες στην περιπέτειά σου! Διάλεξε πόρτα, ανακάλυψε σεντούκια και βρες τον κρυμμένο θησαυρό.</div>
+</section>
+<div class="choices" id="choices">
+ <button class="choice" onclick="startGame()"><span>🚪</span>Μπες στη σπηλιά</button>
+</div>
+<button class="action hidden" id="next" onclick="nextRoom()">Συνέχεια ➜</button>
+<p class="small">Δέκα δωμάτια • Μυστικά σεντούκια • Ένας ξεχωριστός θησαυρός</p>
+</main>
+<script>
+const rooms = [
+ {name:"Η ΑΙΘΟΥΣΑ ΤΩΝ ΚΡΥΣΤΑΛΛΩΝ",a:"💎",b:"🪙",m:"Οι κρύσταλλοι φωτίζουν τον δρόμο. Διάλεξε ένα σεντούκι."},
+ {name:"ΤΟ ΧΡΥΣΟ ΠΕΡΑΣΜΑ",a:"🧰",b:"🎁",m:"Ένα παλιό πέρασμα κρύβει δύο θησαυρούς."},
+ {name:"Η ΣΚΙΑ ΤΟΥ ΔΡΑΚΟΥ",a:"🐉",b:"✨",m:"Ένας φύλακας προστατεύει τα σεντούκια. Ποιο θα ανοίξεις;"},
+ {name:"Η ΛΙΜΝΗ ΤΩΝ ΠΟΛΥΤΙΜΩΝ",a:"🌊",b:"💜",m:"Το νερό λαμπυρίζει. Κάτι σε περιμένει από κάτω."},
+ {name:"ΤΟ ΞΕΧΑΣΜΕΝΟ ΟΡΥΧΕΙΟ",a:"⛏️",b:"💰",m:"Σκόνη χρυσού παντού. Διάλεξε προσεκτικά."},
+ {name:"Η ΑΙΘΟΥΣΑ ΤΩΝ ΨΙΘΥΡΩΝ",a:"📜",b:"🗝️",m:"Ένα μυστικό μήνυμα είναι κρυμμένο εδώ."},
+ {name:"ΤΟ ΜΩΒ ΙΕΡΟ",a:"🔮",b:"🪄",m:"Η μαγεία της σπηλιάς δυναμώνει. Άνοιξε ένα σεντούκι."},
+ {name:"Η ΓΕΦΥΡΑ ΤΗΣ ΤΥΧΗΣ",a:"🌉",b:"🎲",m:"Έφτασες πολύ μακριά. Η τύχη είναι με το μέρος σου;"},
+ {name:"Ο ΘΑΛΑΜΟΣ ΤΟΥ ΘΗΣΑΥΡΟΥ",a:"👑",b:"💎",m:"Σχεδόν έφτασες! Δύο τελευταία σεντούκια σε περιμένουν."},
+ {name:"ΤΟ ΤΕΛΙΚΟ ΔΩΜΑΤΙΟ",a:"❤️",b:"💝",m:"Ο μεγαλύτερος θησαυρός δεν είναι χρυσός..."}
+];
+let room=0,gems=0,done=false;
+const $=id=>document.getElementById(id);
+function startGame(){room=0;gems=0;update();showRoom();}
+function update(){$("gems").textContent=gems;$("roomNum").textContent=room;$("bar").style.width=(room*10)+"%";}
+function showRoom(){
+ done=false;let r=rooms[room];
+ $("roomLabel").textContent="ROOM "+(room+1)+" — "+r.name;
+ $("art").textContent=r.a+"  "+r.b;
+ $("message").textContent=r.m;
+ $("choices").innerHTML=
+ `<button class="choice" onclick="openChest(0)"><span>🧰</span>Σεντούκι Α</button>
+  <button class="choice" onclick="openChest(1)"><span>🎁</span>Σεντούκι Β</button>`;
+ $("next").classList.add("hidden");update();
+}
+function openChest(which){
+ if(done)return;done=true;
+ const win=(Math.random()>.28)||room===9;
+ const art=win?(which===0?"💎":"👑"):"🕸️";
+ if(win)gems+=room===9?5:1;
+ $("art").textContent=art;
+ const msg=room===9
+ ? "Το βρήκες! Ο αληθινός θησαυρός είναι οι στιγμές μας. ❤️ Σε αγαπώ και χαίρομαι που είσαι ο player 2 μου."
+ : win
+ ? ["Βρήκες θησαυρό! +1 πετράδι 💎","Τυχερή επιλογή! Ένα πετράδι είναι δικό σου!"][which]
+ : "Ωχ, ένα μικρό εμπόδιο! Δεν πειράζει — η περιπέτεια συνεχίζεται. ✨";
+ $("message").textContent=msg;
+ $("choices").innerHTML="";
+ if(room<9){$("next").textContent="Επόμενο δωμάτιο ➜";$("next").classList.remove("hidden");}
+ else {$("next").textContent="Παίξε ξανά ↻";$("next").classList.remove("hidden");}
+ update();
+}
+function nextRoom(){if(room===9){$("roomLabel").textContent="Η ΠΕΡΙΠΕΤΕΙΑ ΟΛΟΚΛΗΡΩΘΗΚΕ";$("art").textContent="🏆";$("message").textContent="Μάζεψες "+gems+" πετράδια. Ευχαριστώ που έπαιξες το δικό μας παιχνίδι! ❤️";$("choices").innerHTML='<button class="choice" onclick="startGame()"><span>🔁</span>Ξανά από την αρχή</button>';$("next").classList.add("hidden");room=10;$("roomNum").textContent="10";$("bar").style.width="100%";return;}room++;showRoom();}
+</script>
+</body>
+</html>
